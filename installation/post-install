@@ -25,7 +25,7 @@ source -- "configuration/defaults" || exit 1
 
 if [[ ! -d "$application_var_directory/queues" ]]; then
 	mkdir --parents -- "$application_var_directory/queues"
-	cp -- "installation/queues-templates/"* "$application_var_directory/queues"
+	cp -- "installation/files/queues-templates/"* "$application_var_directory/queues"
 fi
 
 mkdir --parents -- "$HOME/applications"

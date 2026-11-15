@@ -1,11 +1,13 @@
 /var/logs/*
 /var/queues/*
-!/installation/queues-templates/*
+!/installation/files/queues-templates/*
 !/templates
 configuration/defaults
 configuration/defaults_ju
 /var/archive/*
 /var/template-instances/*
 .idea
-/library/FORCE_EXTERNAL_LIBRARY
 archive/
+packages.pinned.sources
+/packages/core-library/*
+/packages/library/*

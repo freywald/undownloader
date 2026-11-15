@@ -29,7 +29,8 @@ cache_other_time_to_live=3600
 
 source -- "$__script_path/configuration/defaults" || exit 1
 #source -- "$__script_path/library/sources_file_format" || exit 1
-source -- "$__script_path/library/sourcetree-datafile-format/sourcetree-datafile-format" || exit 1
+
+source -- "$__script_path/$__sourcetree_datafile_format_library_path/library/sourcetree-datafile-format" || exit 1
 
 if [[ -z "${disable_error_handler_log_file-}" ]]; then
 : "${HANDLER_ERROR_FILE:?HANDLER_ERROR_FILE not set}"

@@ -1,9 +1,8 @@
 #!/bin/bash
 
-library_path="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/"
-if [[ -f "$library_path/FORCE_EXTERNAL_LIBRARY" ]] || [[ -L "$library_path/external_common-library" && -e "$library_path/external_common-library" ]]; then
-	source -- "$library_path/external_common-library" || exit 1
-else
-	source -- "$library_path/common-library.v2" || exit 1
-fi
+root_path="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../"
 
+source -- "$root_path/packages/package-summary.dynamic" || exit 1
+source -- "$root_path/$__ex10dead_common_library_library_path/library/common" || exit 1
+
+__enable_error_handler

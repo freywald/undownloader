@@ -1,0 +1,245 @@
+#!/bin/bash
+
+# please do NOT modify this file
+# this script is 1:1 taken from ex10dead-project
+# and will be replaced on manual update at any time
+
+# preamble
+set -o errtrace -o pipefail -o noclobber -o nounset
+shopt -s inherit_errexit nullglob dotglob
+
+export LC_NUMERIC="en_US.UTF-8"
+
+shopt -s expand_aliases
+
+readonly ARCHIVE_DOWNLOADS_DIRECTORY="archive/downloads"
+readonly ARCHIVE_INSTALLATIONS_DIRECTORY="archive/installations"
+readonly CONTROL_DIRECTORY="packages.control"
+readonly DYNAMIC_FILE="package-summary.dynamic"
+readonly SOURCES_FILE="packages.sources"
+readonly PINNED_FILE="packages.pinned.sources"
+
+readonly BOOTSTRAPPER_LOADED=true
+
+function local_exit_failsafe() { exit 1; }
+
+if ! declare -p installed_paths &>"/dev/null"; then
+	declare -A installed_paths=()
+fi
+
+if ! declare -p handler_sourced &>"/dev/null"; then
+	declare -A handler_sourced=()
+fi
+
+if ! declare -p registered_handlers &>"/dev/null"; then
+	declare -A registered_handlers=()
+fi
+
+function bootstrap_install() {
+	local url="$1" destination="$2"
+	shift 2 ||:
+
+	local project_name="" sha256=""
+	while (($# > 0)); do
+		if [[ "$1" == "--project-name" ]]; then
+			if [[ -n "${2-}" && "$2" != --* ]]; then
+				project_name="$2"
+				shift 2 ||:
+			else
+				__error "--project-name requires a value"
+				local_exit_failsafe
+			fi
+		elif [[ "$1" == "--project-name="* ]]; then
+			project_name="${1#"--project-name="}"
+			if [[ -n "$project_name" ]]; then
+				shift ||:
+			else
+				__error "--project-name requires a value"
+				local_exit_failsafe
+			fi
+		elif [[ "$1" == "--sha256" ]]; then
+			if [[ -n "${2-}" && "$2" != --* ]]; then
+				sha256="$2"
+				shift 2 ||:
+			else
+				__error "--sha256 requires a value"
+				local_exit_failsafe
+			fi
+		elif [[ "$1" == "--sha256="* ]]; then
+			sha256="${1#"--sha256="}"
+			if [[ -n "$sha256" ]]; then
+				shift ||:
+			else
+				__error "--sha256 requires a value"
+				local_exit_failsafe
+			fi
+		else
+			__error "unknown argument %s" "$1"
+			local_exit_failsafe
+		fi
+	done
+
+
+	# Parse GitHub URLs, including /tree/<ref>
+	if [[ "$url" =~ ^https://github.com/([^/]+)/([^/]+)(/tree/([^/]+))?/?$ ]]; then
+		local owner="${BASH_REMATCH[1]}"
+		local repository="${BASH_REMATCH[2]}"
+		local ref="${BASH_REMATCH[4]}"
+		repository="${repository%".git"}"
+
+		if [[ -z "$project_name" ]]; then
+			project_name="$repository"
+		fi
+
+		if [[ -n "$ref" ]]; then
+			# Commit SHA → /archive/<sha>.zip ; otherwise treat as branch
+			if [[ "$ref" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+				download_url="https://github.com/$owner/$repository/archive/$ref.zip"
+			else
+				download_url="https://github.com/$owner/$repository/archive/refs/heads/$ref.zip"
+			fi
+		else
+			download_url="https://github.com/$owner/$repository/archive/refs/heads/master.zip"
+		fi
+	else
+		download_url="$url"
+		if [[ -z "$project_name" ]]; then
+			project_name="${url##*/}"
+			project_name="${project_name%".git"}"
+			project_name="${project_name%".zip"}"
+		fi
+	fi
+
+	project_name="${project_name//"-"/"_"}"
+	destination="$(__normalize_path_slashes "$destination/$project_name")"
+
+	printf -v "__${project_name}_library_path" '%s/' "$destination"
+
+	if [[ -d "$destination" ]]; then
+		__info "Bootstrapping %s not necessary… skipped." "$project_name"
+	else
+		temporary_directory="$(__create_temporary_directory)"
+		local status=0
+		curl -fL --retry 3 --retry-delay 2 --output "$temporary_directory/archive.zip" -- "$download_url" || status="$(__abort_on_interrupt "$?")"
+		if (( status != 0 )); then
+			[[ -d "$temporary_directory" ]] && rm --recursive --force -- "$temporary_directory"
+			__error "download failed: %s" "$download_url"
+			local_exit_failsafe
+		fi
+
+		local actual
+		actual="$(sha256sum -- "$temporary_directory/archive.zip" | awk '{print $1}')"
+		__info "sha256 of %s: %s" "$project_name" "$actual"
+
+		if [[ -n "$sha256" ]]; then
+			if [[ "$actual" != "$sha256" ]]; then
+				[[ -d "$temporary_directory" ]] && rm --recursive --force -- "$temporary_directory"
+				__error "sha256 mismatch for %s: expected %s, got %s" "$project_name" "$sha256" "$actual"
+				local_exit_failsafe
+			fi
+
+			__info "sha256 verified for %s" "$project_name"
+		fi
+
+		status=0
+		unzip -q -d "$temporary_directory/extracted" -- "$temporary_directory/archive.zip" || status="$(__abort_on_interrupt "$?")"
+		if (( status != 0 )); then
+			[[ -d "$temporary_directory" ]] && rm --recursive --force -- "$temporary_directory"
+			__error "extract failed: %s" "$download_url"
+			local_exit_failsafe
+		fi
+
+		mkdir --parents -- "$destination"
+		local entries=("$temporary_directory/extracted/"*)
+		if (( ${#entries[@]} == 1 )) && [[ -d "${entries[0]}" ]]; then
+			mv -- "${entries[0]}/"* "$destination/"
+		else
+			mv -- "$temporary_directory/extracted/"* "$destination/"
+		fi
+
+		cat > "$destination/installation-settings.markdown" <<EOF
+# installation settings
+
+- source url: ${url}
+- download url: ${download_url}
+- sha256: ${sha256}
+- install directory: ${destination}
+- installed at: $(date +%d-%m-%Y-%H-%M-%S)
+EOF
+
+		[[ -d "$temporary_directory" ]] && rm --recursive --force -- "$temporary_directory"
+	fi
+
+	installed_paths["$project_name"]="$destination"
+
+	local runtime_file="${installation_root:-"Build/libraries"}/bootstrapped.dynamic"
+	mkdir --parents -- "$(dirname -- "$runtime_file")"
+	printf '__%s_library_path="%s/"\n' "$project_name" "$destination" >> "$runtime_file"
+
+	local handler
+	handler="$(__normalize_path_slashes "$destination/$CONTROL_DIRECTORY/$project_name")"
+	if [[ -f "$handler" ]]; then
+		__info "sourcing post-installation handler %s" "$handler"
+		if [[ "$(type -t "__require_once")" != "function" ]]; then
+			if ! source -- "$handler"; then
+				echo "(fallback) handler file failed to source: %s" "$handler"
+				local_exit_failsafe
+			fi
+		else
+			__require_once "$handler"
+		fi
+		handler_sourced["$project_name"]=1
+	fi
+}
+
+function __normalize_path_slashes()
+{
+	local s="${1:?${FUNCNAME[0]}: expected argument path}"
+	while [[ "$s" == *//* ]]; do
+		s="${s//\/\//\/}"
+	done
+	echo "$s"
+}
+
+function __create_temporary_directory() {
+	local prefix
+	prefix="$(basename -- "$0")"
+
+	mktemp --directory -- "${TMPDIR:-"/tmp/"}/${prefix}.XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+}
+
+function __error() { printf "$@"; echo; exit 1; }
+
+function __info() { printf "$@"; echo; }
+
+EXIT_OK=0
+EXIT_INTERRUPTED=130   # 128 + SIGINT
+EXIT_TERMINATED=143   # 128 + SIGTERM
+function __abort_on_interrupt() {
+	local status="${1:-$?}"
+	set +x
+
+	if (( status == EXIT_INTERRUPTED || status == EXIT_TERMINATED )); then
+		exit "$status"
+	fi
+
+	if (( status > 0 )); then
+		printf '%s\n' "$status"
+
+		return 0
+	fi
+
+	printf '%s\n' "$EXIT_OK"
+
+	return 0
+}
+
+function register_handler() {
+	local id="$1" function_name="$2"
+
+	if [[ -n "${registered_handlers["$id"]-}" ]]; then
+		return 0
+	fi
+
+	registered_handlers["$id"]="$function_name"
+}

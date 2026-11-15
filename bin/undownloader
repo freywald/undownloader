@@ -9,7 +9,7 @@
 
 source -- "$(realpath "$(dirname -- "${BASH_SOURCE[-1]}")/../")/library/base" || exit 1
 __set_script_path
-__enable_error_handler
+
 function local_exit_failsafe() { __exit_failsafe; exit 1; }
 
 HANDLER_ERROR_FILE="$(mktemp)" || exit 1

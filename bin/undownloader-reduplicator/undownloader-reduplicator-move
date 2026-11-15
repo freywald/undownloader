@@ -2,7 +2,6 @@
 
 source -- "$(realpath "$(dirname -- "${BASH_SOURCE[-1]}")/../../")/library/base" || exit 1
 __set_script_path 1
-__enable_error_handler
 function local_exit_failsafe() { __exit_failsafe; exit 1; }
 
 source -- "$__script_path/library/undownloader-reduplicator-library" || exit 1

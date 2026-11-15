@@ -8,7 +8,6 @@ fi
 
 source -- "$(realpath "$(dirname -- "${BASH_SOURCE[-1]}")/../")/library/base" || exit 1
 __set_script_path
-__enable_error_handler
 source -- "$__script_path/configuration/defaults" || exit 1
 
 force=false
