@@ -693,7 +693,7 @@ function run_queue() {
 				$__debug && set -x
 				# Executes target program!
 				# The first argument of queue_parameters is the program executable name: '__configure_download yt-dlp […]'
-				2> >(tee -a  -- "$error_log_file" | tee -a  -- "$queue_log_file" >&2) "${queue_parameters[@]}" --exec "before_dl:add_original_url_hook %(original_url)q %(filepath,_filename|)q ${hook_url@Q}" "${current_data_bag[@]}" | tee -a  -- "$queue_log_file" | tee -a  -- "$queue_log_file" || __expression_FF
+				2> >(tee -a  -- "$error_log_file" | tee -a  -- "$queue_log_file" >&2) "${queue_parameters[@]}" --exec "before_dl:add_original_url_hook %(original_url)q %(filepath,_filename|)q ${hook_url@Q}" "${current_data_bag[@]}" | tee -a  -- "$queue_log_file" | tee -a  -- "$queue_log_file" || __expression_continue_on_fail
 				return_value=$?
 				__enable_error_handler
 				$__debug && set +x
