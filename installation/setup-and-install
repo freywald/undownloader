@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# configuration start
+
+# configuration end
+
+# script task start
+
+# 11 = bootstrap script was replaced; restart the whole sequence so the new on-disk copy is sourced exactly once.
+EXIT_BOOTSTRAP_RESTART=11
+
+while true; do
+	./installation/setup-and-install_script "$@"
+	status=$?
+
+	if (( status == EXIT_BOOTSTRAP_RESTART )); then
+		printf "[INFO] bootstrap script was replaced, restarting\n"
+		sleep 2
+
+		continue
+	fi
+
+	exit "$status"
+done
+

@@ -28,7 +28,6 @@ cache_video_time_to_live=30672000  #60*60*24*355
 cache_other_time_to_live=3600
 
 source -- "$__script_path/configuration/defaults" || exit 1
-#source -- "$__script_path/library/sources_file_format" || exit 1
 
 source -- "$__script_path/$__sourcetree_datafile_format_package_path/library/sourcetree-datafile-format" || exit 1
 
@@ -117,7 +116,7 @@ site_args() {
     local part
 
     [[ -n "$key" ]] || return 0
-    spec="${base_configuration_site[$key]-}"
+    spec="${base_configuration_site["$key"]-}"
     [[ -n "$spec" ]] || return 0
 
     while [[ -n "$spec" ]]; do
@@ -616,8 +615,8 @@ function get_video_data_of_url(){
 	mkdir --parents -- "$cache_directory/$cache_directory_name/" || exit 1
 
 	local encoded_url
-	encoded_url_for_filename=$(echo "$video_url" | tr '/' '_' | tr -d '\0')
-	encoded_url=$(echo "$video_url" | sha1sum | cut --delimiter=' ' -f1)
+	encoded_url_for_filename="$(echo "$video_url" | tr '/' '_' | tr -d '\0')"
+	encoded_url="$(echo "$video_url" | sha1sum | cut --delimiter=' ' -f1)"
 
 	if [[ -z "$encoded_url" ]]; then
 		return 1
@@ -828,7 +827,7 @@ function __handle_youtube_url_main(){
 		local all_videos_failed=true
 		while IFS= read -r video_id; do
 			[[ -z "$video_id" ]] && continue
-			((count++))
+			((count++)) ||:
 			local single_url="https://www.youtube.com/watch?v=${video_id}"
 			if ! youtube_get_combined_playlist_video_url "$playlist_tab_exists" "$single_url" "$possibly_original_playlist_id"; then
 				fail_status=$?
@@ -862,7 +861,7 @@ cache_is_valid() {
     local lookup_only="${3:-false}"
 
     [[ -z "$file" || ! -f "$file" ]] && return 1
-    
+
     $lookup_only && return 0
 
     local cache_ttl=3600
@@ -870,6 +869,7 @@ cache_is_valid() {
 	hostname="$(get_hostname_by_url "$url")" || hostname=""
 	link_kind="$(detect_link_kind "$hostname" "$url")" || link_kind=""
 
+	#log_handler "LINK-INFO hostname=$hostname link_kind=$link_kind cache_ttl=$cache_ttl file=$file url=$url lookup_only=$lookup_only"
     if $clean_outdated_cache; then
     	if [[ "$link_kind" == "video" ]]; then
 			if $video_cache_expires; then
@@ -891,6 +891,7 @@ cache_is_valid() {
 			return 0 # cache does not invalidate
 		fi
 	fi
+	#log_handler "LINK-INFO (still here) UPDATE hostname=$hostname link_kind=$link_kind cache_ttl=$cache_ttl file=$file url=$url lookup_only=$lookup_only"
 
     [[ -z "${cache_ttl-}" ]] && return 1
 
@@ -940,22 +941,10 @@ function youtube_get_combined_playlist_video_url(){
     elif (( status >= 80 && status <= 92 )); then
         return "$status"
     else
-        __error "youtube_get_combined_playlist_video_url::should not happen 2=%s STATUS=%s |URL=%s" "$ytdlp_out" "$status" "$video_url"
-        local_exit_failsafe
+        #__error "youtube_get_combined_playlist_video_url::should not happen 2=%s STATUS=%s |URL=%s" "$ytdlp_out" "$status" "$video_url"
+        #local_exit_failsafe
         return 1
     fi
-
-#	if ! cache_file="$(get_video_data_of_url "$video_url" "urls")" || status=$?; then
-#		    if (( status >= 80 && status <= 92 )); then
-#				__error "URL PROBLEM=%s | URL=%s" "$ytdlp_out" "$video_url"
-#				local_exit_failsafe
-#            elif (( status > 0 )); then
-#				__error "youtube_get_combined_playlist_video_url::should not happen 2 |URL=%s" "$video_url"
-#				local_exit_failsafe
-#            fi
-#
-#		return 1
-#	fi
 
 	mapfile -t lines < "$cache_file"
 

@@ -73,7 +73,7 @@ while (( i<len )); do
 		--simulate)
 			simulate=true
 			;;
-		--fetch) # fetch = creates a new input queue from sources. Without, the input queue, if it exists, won't be updated from source. If there is no input queue yet, it is always created even without --fetch. Keeps reading from outdated cache entries for fast undownloads.
+		--fetch) # fetch = creates a new input queue from sources. Without --fetch, the input queue, if it exists, won't be updated from source. If there is no input queue yet, it is always created even without --fetch. Keeps reading from outdated cache entries for fast undownloads.
 			[[ -n "$mode" ]] && __error "--fetch is exclusive with specified argument --%s" "$mode"
 			mode="fetch"
 			fetch=true
@@ -98,7 +98,7 @@ while (( i<len )); do
 			[[ -n "$mode" ]] && __error "--update is exclusive with specified argument --%s" "$mode"
 			mode="update"
 			fetch=true
-			#filtered_queue=false #default, can be additionally applied
+			#filtered_queue=false #default, can be additionally applied, see --fast-update
 			ignore_memory=true
 			clean_outdated_cache=true
 			video_cache_expires=false #default
@@ -784,10 +784,14 @@ function enqueue_download_from_file()
 	shift ||__expression_may_fail
 
 	additional_arguments=""
-	$__verbose && additional_arguments="$additional_arguments--verbose "
-	$__debug && additional_arguments="$additional_arguments--debug "
-	$__quiet && additional_arguments="$additional_arguments--quiet "
-	$ignore_memory && additional_arguments="$additional_arguments--ignore_memory "
+	$__verbose && additional_arguments+="--verbose "
+	$__debug && additional_arguments+="--debug "
+	$__quiet && additional_arguments+="--quiet "
+	$ignore_memory && additional_arguments+="--ignore_memory "
+
+	$clean_outdated_cache && additional_arguments+="--clean_outdated_cache "
+	$video_cache_expires && additional_arguments+="--video_cache_expires "
+	$other_cache_expires && additional_arguments+="--other_cache_expires "
 
 	queue_full_file_path="data/archive/$queue_name-$__current_date.queue"
 	cp -- "$__script_path/templates/$template_name.template" "$queue_full_file_path"

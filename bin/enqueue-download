@@ -8,11 +8,10 @@ fi
 
 source -- "$(realpath "$(dirname -- "${BASH_SOURCE[-1]}")/../")/library/base" || exit 1
 __set_script_path
-__enable_error_handler
+
 function local_exit_failsafe() { __exit_failsafe; exit 1; }
 
 source -- "$__script_path/library/main" || exit 1
-source -- "$__script_path/configuration/defaults" || exit 1
 
 function handle_line() {
 	local parameters=()
@@ -195,6 +194,10 @@ function insert_into_queue(){
 real_queue_file=""
 real_queue_name=""
 download_archive=""
+clean_outdated_cache=false
+video_cache_expires=false
+other_cache_expires=false
+
 for option in "$@"; do
 	if [[ "$option" =~ "--force" ]]; then
 		force_download=true
@@ -222,6 +225,15 @@ for option in "$@"; do
 		shift ||__expression_may_fail
 	elif [[ "$option" =~ "--queue-name"* ]]; then
 		real_queue_name="${1#*"="}"
+		shift ||__expression_may_fail
+	elif [[ "$option" =~ "--clean_outdated_cache" ]]; then
+		clean_outdated_cache=true
+		shift ||__expression_may_fail
+	elif [[ "$option" =~ "--video_cache_expires" ]]; then
+		video_cache_expires=true
+		shift ||__expression_may_fail
+	elif [[ "$option" =~ "--other_cache_expires" ]]; then
+		other_cache_expires=true
 		shift ||__expression_may_fail
 	fi
 done

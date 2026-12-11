@@ -1,6 +1,7 @@
 # name=ex10dead_common_library
-# type=url
+# _type=package
 https://github.com/freywald/ex10dead-common-library
 
-# type=program
-yt-dlp
+# name=yt-dlp
+# _type=requirement
+# program=yt-dlp
