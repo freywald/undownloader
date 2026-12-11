@@ -30,7 +30,7 @@ cache_other_time_to_live=3600
 source -- "$__script_path/configuration/defaults" || exit 1
 #source -- "$__script_path/library/sources_file_format" || exit 1
 
-source -- "$__script_path/$__sourcetree_datafile_format_library_path/library/sourcetree-datafile-format" || exit 1
+source -- "$__script_path/$__sourcetree_datafile_format_package_path/library/sourcetree-datafile-format" || exit 1
 
 if [[ -z "${disable_error_handler_log_file-}" ]]; then
 : "${HANDLER_ERROR_FILE:?HANDLER_ERROR_FILE not set}"
@@ -854,14 +854,14 @@ function __handle_youtube_url_main(){
 	return "$status"
 }
 
-#@ todo fixme if url is new and  playlist cache exists or channel cache the cache is invalid automatically!
+#@todo fixme if url is new and playlist cache exists or channel cache the cache is invalid automatically!
 
 cache_is_valid() {
     local file="${1-}"
     local url="${2:-}"
     local lookup_only="${3:-false}"
 
-    [[ -n "$file" && -f "$file" ]] || return 1
+    [[ -z "$file" || ! -f "$file" ]] && return 1
     
     $lookup_only && return 0
 
@@ -884,14 +884,15 @@ cache_is_valid() {
 		if [[ "$link_kind" == "video" ]]; then
 			return 0 # cache does not invalidate
 		fi
+
 		if $other_cache_expires; then
 			cache_ttl="$cache_other_time_to_live" # 1 hour
+		else
+			return 0 # cache does not invalidate
 		fi
-
-		return 0 # cache does not invalidate
 	fi
 
-    [[ -n "${cache_ttl-}" ]] || return 1
+    [[ -z "${cache_ttl-}" ]] && return 1
 
 	local mtime
     mtime="$(stat -c "%Y" -- "$file")" || return 1

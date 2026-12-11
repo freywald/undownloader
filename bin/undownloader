@@ -545,7 +545,7 @@ function run_queue() {
 			for (( i=${#data_bag[@]}-1; i>=0; i-- )); do
 				local value="${data_bag[i]}"
 				__debug "%s" "data_bag=$value"
-				__info "%s" "DD $force_download"
+				#__info "%s" "DD $force_download"
 				if $force_download && [[ -f "data/$queue_name.queue" ]] && [[ "$value" = "--download-archive="* ]]; then
 					__info "force_download is active, removing %s" "$value"
 					: # filter parameter instance '--download-archive' in '--from-sources-file'-mode, so the queue archive index file can be ignored thus '--force-download' can be enforced properly

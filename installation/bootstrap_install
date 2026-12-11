@@ -113,7 +113,7 @@ function bootstrap_install() {
 	project_name="${project_name//"-"/"_"}"
 	destination="$(__normalize_path_slashes "$destination/$project_name")"
 
-	printf -v "__${project_name}_library_path" '%s/' "$destination"
+	printf -v "__${project_name}_package_path" '%s/' "$destination"
 
 	if [[ -d "$destination" ]]; then
 		__info "Bootstrapping %s not necessary… skipped." "$project_name"
@@ -174,7 +174,7 @@ EOF
 
 	local runtime_file="${installation_root:-"Build/libraries"}/bootstrapped.dynamic"
 	mkdir --parents -- "$(dirname -- "$runtime_file")"
-	printf '__%s_library_path="%s/"\n' "$project_name" "$destination" >> "$runtime_file"
+	printf '__%s_package_path="%s/"\n' "$project_name" "$destination" >> "$runtime_file"
 
 	local handler
 	handler="$(__normalize_path_slashes "$destination/$CONTROL_DIRECTORY/$project_name")"

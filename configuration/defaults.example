@@ -16,6 +16,10 @@ default_queues=(
 )
 export default_queues
 
+default_view_name="music"
+
+default_sources_name="music"
+
 # install
 
 application_var_directory="/home/$USER/Daten1/var/undownloader/application"
@@ -23,16 +27,200 @@ export application_var_directory
 
 base_configuration=("-4" "--no-overwrites" "--cookies" "/home/ju/.config/yt-dlp/cookies-youtube.txt" "--extractor-args" "youtubepot-bgutilscript:server_home=/home/ju/.config/yt-dlp/bgutil-ytdlp-pot-provider/server/")
 
-declare -A base_configuration_site=()
-base_configuration_site["rumble"]='--impersonate=firefox;'
-base_configuration_site["youtube"]=''
+# =============================================================================
+# CONFIGURATION  (site key + host regexes + ordered kind rules)
+# =============================================================================
 
+declare -A base_configuration_site=()
+base_configuration_site["youtube"]=''
+base_configuration_site["rumble"]='--impersonate=firefox;'
+base_configuration_site["vimeo"]=''
+base_configuration_site["soundcloud"]=''
+base_configuration_site["bitchute"]=''
+base_configuration_site["bbc"]=''
+
+# =============================================================================
+# HOST → SITE KEY
+# Applied to host_of(url). First matching regex wins.
+# =============================================================================
 declare -A host_match_name=(
     ['^(([^.]+\.)+)?(youtube\.com|youtu\.be)$']="youtube"
     ['^(([^.]+\.)+)?rumble\.com$']="rumble"
-    ['^(([^.]+\.)+)?bbc\.co\.uk$']="bbc"
+    ['^(([^.]+\.)+)?(player\.)?vimeo\.com$']="vimeo"
+    ['^(([^.]+\.)+)?soundcloud\.com$']="soundcloud"
+    ['^(([^.]+\.)+)?bitchute\.com$']="bitchute"
+    ['^(([^.]+\.)+)?bbc\.(co\.uk|com)$']="bbc"
+    ['^(([^.]+\.)+)?twitch\.tv$']="twitch"
+    ['^(([^.]+\.)+)?tiktok\.com$']="tiktok"
+    ['^(([^.]+\.)+)?bandcamp\.com$']="bandcamp"
+    ['^(([^.]+\.)+)?dailymotion\.com$']="dailymotion"
+    ['^(([^.]+\.)+)?(facebook\.com|fb\.watch)$']="facebook"
+    ['^(([^.]+\.)+)?instagram\.com$']="instagram"
+    ['^(([^.]+\.)+)?(twitter\.com|x\.com)$']="twitter"
+    ['^(([^.]+\.)+)?(reddit\.com|v\.redd\.it)$']="reddit"
+    ['^(([^.]+\.)+)?archive\.org$']="archive"
+    ['^(([^.]+\.)+)?mixcloud\.com$']="mixcloud"
+    ['^(([^.]+\.)+)?audius\.co$']="audius"
+    ['^(([^.]+\.)+)?bilibili\.com$']="bilibili"
+    ['^(([^.]+\.)+)?odysee\.com$']="odysee"
+    ['^(([^.]+\.)+)?kick\.com$']="kick"
 )
 
-default_view_name="music"
+# =============================================================================
+# KIND RULES
+# First match wins. video = one immutable id.
+# playlist/channel = changeable id list (channel includes synthetic uploads).
+# A site may declare only the kinds it has.
+# =============================================================================
 
-default_sources_name="music"
+# YouTube: watch+list stays video so list= does not steal the cache kind.
+declare -a link_kind_youtube=(
+    $'channel\t/@[A-Za-z0-9_.-]+(/.*)?$'
+    $'channel\t/channel/[A-Za-z0-9_-]+(/.*)?$'
+    $'channel\t/c/[A-Za-z0-9_-]+(/.*)?$'
+    $'channel\t/user/[A-Za-z0-9_-]+(/.*)?$'
+    $'video\t[?&]v=[A-Za-z0-9_-]+'
+    $'video\tyoutu\\.be/[A-Za-z0-9_-]+'
+    $'video\t/shorts/[A-Za-z0-9_-]+'
+    $'video\t/live/[A-Za-z0-9_-]+'
+    $'video\t/embed/[A-Za-z0-9_-]+'
+    $'playlist\t/playlist(\\?|$).*list=[A-Za-z0-9_-]+'
+    $'playlist\t[?&]list=[A-Za-z0-9_-]+'
+)
+
+# Rumble: channel pages; videos are /v… ; playlists are uncommon.
+declare -a link_kind_rumble=(
+    $'channel\t/c/[A-Za-z0-9_-]+'
+    $'channel\t/user/[A-Za-z0-9_-]+'
+    $'video\t/v[A-Za-z0-9_-]+'
+)
+
+# Vimeo: numeric id = video; album/showcase = playlist; user/channel = channel.
+declare -a link_kind_vimeo=(
+    $'playlist\t/(album|showcase)/[0-9]+'
+    $'channel\t/channels/[A-Za-z0-9_-]+'
+    $'channel\t/user[0-9]+'
+    $'video\t/(video/)?[0-9]+'
+    $'channel\t/[A-Za-z][A-Za-z0-9_-]+/?$'
+)
+
+# SoundCloud: /user/sets/id = playlist; /user/track = video; /user = channel.
+declare -a link_kind_soundcloud=(
+    $'playlist\t/sets/[A-Za-z0-9_-]+'
+    $'video\t/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+'
+    $'channel\t/[A-Za-z0-9_-]+/?$'
+)
+
+# BitChute: video + channel only.
+declare -a link_kind_bitchute=(
+    $'channel\t/channel/[A-Za-z0-9_-]+'
+    $'video\t/video/[A-Za-z0-9_-]+'
+)
+
+# BBC: programme = video; episode listings ≈ playlist. No public channel kind.
+declare -a link_kind_bbc=(
+    $'playlist\t/iplayer/episodes/'
+    $'video\t.'
+)
+
+# Twitch: VOD/clip = video; collections = playlist; /name = channel.
+declare -a link_kind_twitch=(
+    $'video\t/videos/[0-9]+'
+    $'video\t/clip/'
+    $'playlist\t/collections/'
+    $'channel\t/[A-Za-z0-9_]+'
+)
+
+# TikTok: /video/ = video; /@user = channel. No real public playlist.
+declare -a link_kind_tiktok=(
+    $'video\t/video/[0-9]+'
+    $'video\t/t/[A-Za-z0-9]+'
+    $'channel\t/@[A-Za-z0-9._]+'
+)
+
+# Bandcamp: track = video; album = playlist; artist root = channel.
+declare -a link_kind_bandcamp=(
+    $'video\t/track/'
+    $'playlist\t/album/'
+    $'channel\t.'
+)
+
+# Dailymotion: video + playlist + user/channel.
+declare -a link_kind_dailymotion=(
+    $'video\t/video/[A-Za-z0-9]+'
+    $'playlist\t/playlist/'
+    $'channel\t/user/'
+    $'channel\t/[A-Za-z0-9_-]+/?$'
+)
+
+# Facebook: almost always one video. Page can be treated as channel.
+declare -a link_kind_facebook=(
+    $'video\t/videos?/'
+    $'video\t/reel/'
+    $'video\t/watch'
+    $'video\tfb\\.watch/'
+    $'channel\t.'
+)
+
+# Instagram: post/reel = video; profile = channel.
+declare -a link_kind_instagram=(
+    $'video\t/reel/'
+    $'video\t/p/'
+    $'video\t/tv/'
+    $'channel\t/[A-Za-z0-9._]+/?$'
+)
+
+# Twitter/X: status = video; profile = channel. No playlist.
+declare -a link_kind_twitter=(
+    $'video\t/status/[0-9]+'
+    $'channel\t/[A-Za-z0-9_]+/?$'
+)
+
+# Reddit: comment/v.redd.it = video; user or subreddit = channel.
+declare -a link_kind_reddit=(
+    $'video\tv\\.redd\\.it/'
+    $'video\t/comments/'
+    $'channel\t/user/'
+    $'channel\t/u/'
+    $'channel\t/r/[A-Za-z0-9_]+/?$'
+)
+
+# Archive.org: item = video; collection = playlist.
+declare -a link_kind_archive=(
+    $'playlist\t/details/[^/]+collection'
+    $'video\t/details/'
+)
+
+# Mixcloud: show = video; /playlists/ = playlist; user root = channel.
+declare -a link_kind_mixcloud=(
+    $'playlist\t/playlists/'
+    $'video\t/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+'
+    $'channel\t/[A-Za-z0-9_-]+/?$'
+)
+
+# Audius: track + playlist + artist.
+declare -a link_kind_audius=(
+    $'video\t/(track|tracks)/'
+    $'playlist\t/playlist/'
+    $'channel\t.'
+)
+
+# Bilibili: BV/av = video; lists = playlist; space.bilibili.com = channel.
+declare -a link_kind_bilibili=(
+    $'channel\tspace\\.bilibili\\.com'
+    $'video\t/video/(BV|av)'
+    $'playlist\t/(medialist|lists|favlist)/'
+    $'channel\t/[0-9]+/?$'
+)
+
+# Odysee: /@channel/video = video; /@channel = channel.
+declare -a link_kind_odysee=(
+    $'video\t/@[^/]+/[^/]+'
+    $'channel\t/@[^/]+/?$'
+)
+
+# Kick: vod = video; /name = channel. No public playlist kind.
+declare -a link_kind_kick=(
+    $'video\t/videos?/'
+    $'channel\t/[A-Za-z0-9_-]+'
+)
