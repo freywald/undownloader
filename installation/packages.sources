@@ -2,6 +2,5 @@
 # _type=package
 https://github.com/freywald/ex10dead-common-library
 
-# name=yt-dlp
 # _type=requirement
 # program=yt-dlp

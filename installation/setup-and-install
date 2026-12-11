@@ -1,25 +1,47 @@
 #!/bin/bash
 
+set -o errtrace -o pipefail -o noclobber -o nounset
+shopt -s inherit_errexit nullglob dotglob
+shopt -s expand_aliases
+set -o errexit
+
 # configuration start
+
+source -- "$(dirname -- "$0")/packages.configuration"
 
 # configuration end
 
 # script task start
 
-# 11 = bootstrap script was replaced; restart the whole sequence so the new on-disk copy is sourced exactly once.
+# 11 signals that the bootstrap script was replaced
 EXIT_BOOTSTRAP_RESTART=11
 
-while true; do
-	./installation/setup-and-install_script "$@"
-	status=$?
+project_file="$installation_root/core/ex10dead_project/scripts/install"
+mkdir --parents -- "$(dirname -- "$project_file")" || exit 1
 
-	if (( status == EXIT_BOOTSTRAP_RESTART )); then
-		printf "[INFO] bootstrap script was replaced, restarting\n"
-		sleep 2
+if [[ ! -f "$project_file" || ! -s "$project_file" ]]; then
+	curl --fail --location --retry 3 --retry-delay 2 --output "$project_file" -- "$ex10dead_project_install_url" || exit 1
+fi
 
-		continue
+if [[ -n "$project_file_sha256" ]]; then
+	actual="$(sha256sum -- "$project_file" | awk '{print $1}')" || exit 1
+	if [[ "$actual" != "$project_file_sha256" ]]; then
+		printf "sha256 mismatch for %s: expected %s, got %s\n" "$project_file" "$project_file_sha256" "$actual"
+
+		exit 1
 	fi
+	printf "sha256 verified for %s\n" "$project_file"
+fi
 
-	exit "$status"
-done
+source -- "$project_file" || exit 1
+initialize_project "$@"
+status=$?
 
+if (( status == EXIT_BOOTSTRAP_RESTART )); then
+	printf "[INFO] bootstrap script was replaced, restarting\n"
+	sleep 2
+
+	exec "$0" "$@"
+fi
+
+exit "$status"
