@@ -1,0 +1,50 @@
+# name=ex10dead_common_library
+# _type=package
+# commit=0dd35c0f81aa4ce39b33671de06446c4fce32a4b
+https://github.com/freywald/ex10dead-common-library/archive/refs/heads/master.zip
+
+# name=yt-dlp
+# _type=requirement
+# program=yt-dlp
+
+# name=desynchronizer
+# _type=package
+# commit=55810f8b71e0579f753198ffc8fece8b801ef5e4
+https://github.com/freywald/desynchronizer/archive/refs/heads/master.zip
+
+# name=shell_discouraged_mispackager
+# _type=package
+# commit=61449d9a60b46043659851b2d2dcb88f62354182
+https://github.com/freywald/shell-discouraged-mispackager/archive/refs/heads/master.zip
+
+# name=sourcetree_datafile_format
+# _type=package
+# commit=e925254a70c7321e12f5545aa9ac72c256ded28c
+https://github.com/freywald/sourcetree-datafile-format/archive/refs/heads/master.zip
+
+# name=curl
+# _type=requirement
+# apt=curl
+
+# name=unzip
+# _type=requirement
+# apt=unzip
+
+# name=git
+# _type=requirement
+# apt=git
+
+# name=sha256sum
+# _type=requirement
+# program=sha256sum
+# apt=coreutils
+
+# name=python3
+# _type=requirement
+# apt=python3
+
+# name=ex10dead_project
+# _type=package
+# commit=a359e69aefe72550be5ec7bd8395763e07e94db2
+https://github.com/freywald/ex10dead-project/archive/refs/heads/master.zip
+
