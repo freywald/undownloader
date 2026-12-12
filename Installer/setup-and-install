@@ -34,8 +34,8 @@ if [[ -n "$ex10dead_project_file_sha256" ]]; then
 fi
 
 source -- "$project_file" || exit 1
-initialize_project "$@"
-status=$?
+status=0
+initialize_project "$@" || status=$?
 
 if (( status == EXIT_BOOTSTRAP_RESTART )); then
 	printf "[INFO] bootstrap script was replaced, restarting\n"
