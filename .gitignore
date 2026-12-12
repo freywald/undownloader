@@ -8,6 +8,6 @@ configuration/defaults_ju
 /var/template-instances/*
 .idea
 archive/
-packages.pinned.sources
-/packages/core-library/*
-/packages/library/*
+/packages/packages.pinned.sources
+/packages/core/*
+/packages/user/*

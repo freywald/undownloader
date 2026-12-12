@@ -1,8 +1,14 @@
 #!/bin/bash
 
-root_path="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../"
+if [[ -n "${PACKAGES_INSTALLATION_ROOT:-}" ]]; then
+	installation_root="$PACKAGES_INSTALLATION_ROOT"
+else
+	base_directory="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../installation/"
+	source -- "$base_directory/package.configuration"
+	installation_root="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../$installation_root/"
+fi
 
-source -- "$root_path/packages/package-summary.dynamic" || exit 1
-source -- "$root_path/$__ex10dead_common_library_package_path/library/common" || exit 1
+source -- "$installation_root/package-paths.export" || exit 1
+source -- "$__ex10dead_common_library_package_path/library/common" || exit 1
 
 __enable_error_handler
