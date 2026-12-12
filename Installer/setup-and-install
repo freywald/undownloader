@@ -23,10 +23,10 @@ if [[ ! -f "$project_file" || ! -s "$project_file" ]]; then
 	curl --fail --location --retry 3 --retry-delay 2 --output "$project_file" -- "$ex10dead_project_install_url" || exit 1
 fi
 
-if [[ -n "$project_file_sha256" ]]; then
+if [[ -n "$ex10dead_project_file_sha256" ]]; then
 	actual="$(sha256sum -- "$project_file" | awk '{print $1}')" || exit 1
-	if [[ "$actual" != "$project_file_sha256" ]]; then
-		printf "sha256 mismatch for %s: expected %s, got %s\n" "$project_file" "$project_file_sha256" "$actual"
+	if [[ "$actual" != "$ex10dead_project_file_sha256" ]]; then
+		printf "sha256 mismatch for %s: expected %s, got %s\n" "$project_file" "$ex10dead_project_file_sha256" "$actual"
 
 		exit 1
 	fi
