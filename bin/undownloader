@@ -36,7 +36,7 @@ attached_queues=()
 long_options="view,print-sources,force-view-update,force-download,filtered-queue,fetch-source-updates,verbose,quiet,debug,simulate,fetch,update,fast-update,reset,forget-downloads,ban-evasion,comments,all,update-all,from-sources-file::,target-directory::"
 original_program_arguments=("$@")
 
-parsed_options2=$(getopt --options="pau::" --longoptions="$long_options" --name "$0" -- "$@") ||__expression_may_fail
+parsed_options2=$(getopt --options="pau::" --longoptions="$long_options" --name "$0" -- "$@" 2>"/dev/null") ||__expression_may_fail
 # shellcheck disable=SC2128
 
 eval "set -- $parsed_options2"
