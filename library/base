@@ -3,9 +3,10 @@
 if [[ -n "${PACKAGES_INSTALLATION_ROOT:-}" ]]; then
 	installation_root="$PACKAGES_INSTALLATION_ROOT"
 else
-	base_directory="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../installation/"
-	source -- "$base_directory/package.configuration"
-	installation_root="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../$installation_root/"
+	base="$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/")/../"
+	base_directory="$base/Installer/"
+	source -- "$base_directory/packages.configuration"
+	installation_root="$base/$installation_root/"
 fi
 
 source -- "$installation_root/package-paths.export" || exit 1
